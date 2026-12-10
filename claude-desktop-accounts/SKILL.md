@@ -1,0 +1,136 @@
+---
+name: claude-desktop-accounts
+description: Run two or more Claude Desktop windows on Windows, each signed in to a different Claude account (for example work and personal), with its own Code tab session list, its own name, icon and taskbar group. Use whenever the user wants a second Claude Desktop account or window, "Claude for work and Claude for personal", separate shortcuts or icons for them, their Code sessions missing from the second window, sign-in that opens the wrong window, or wants this set up again on a new computer. Windows only; covers the Microsoft Store and direct-download installs.
+---
+
+<!--
+  SKILL.md -- claude-desktop-accounts
+  Author:  Jibril Sulaiman (with Claude Code)
+  Date:    2026-12-10
+  What:    A second (third...) Claude Desktop window with its own account, sessions and icon.
+  Why:     The common advice (a shortcut with --user-data-dir to %LOCALAPPDATA%\AnthropicClaude)
+           doesn't fit the Store install, Google sign-in lands in the wrong window, and the
+           Code session list doesn't follow. Each fix below was found the hard way.
+-->
+
+# Claude Desktop: one window per account (Windows)
+
+Claude Desktop is an Electron app. Started with `--user-data-dir=<folder>` it keeps its
+login, settings and Code tab session list in that folder, so a second folder means a
+second, fully separate window that can sign in to another account. Everything here
+builds on that one switch.
+
+Scripts (PowerShell 5.1, no installs needed):
+
+| Script | Does |
+|---|---|
+| [`scripts/New-ClaudeWindow.ps1`](scripts/New-ClaudeWindow.ps1) | Makes a named Desktop + Start menu shortcut. With `-DataDir`: a separate window with a color-swapped icon and its own taskbar group (compiles [`scripts/launcher.cs`](scripts/launcher.cs)). With `-Main`: a named shortcut for the main window, original icon. |
+| [`scripts/Copy-ClaudeSessions.ps1`](scripts/Copy-ClaudeSessions.ps1) | Lists which accounts' Code sessions each window holds, and with `-Copy` copies the separate window's account's sessions over from the main window. |
+
+## 0. Check for updates first
+
+Once a day, before the first use: if this skill came from GitHub
+(`carljibrilsulaimanii/claude-desktop-multiple-accounts-windows`), compare the local copy
+with the repo's newest commit and update the local copy first if the repo is newer.
+
+## 1. Ask, then check the install
+
+Ask which account each window is for and what to call them (for example `Claude W` for
+work, `Claude P` for personal). Then:
+
+```powershell
+Get-AppxPackage -Name Claude | Select-Object Name, Version, InstallLocation
+```
+
+- **A result** means the Microsoft Store (MSIX) install. There is no
+  `%LOCALAPPDATA%\AnthropicClaude`. Launch through the app execution alias
+  `%LOCALAPPDATA%\Microsoft\WindowsApps\claude-desktop.exe`, which passes arguments
+  through and survives updates. The main window's data is in
+  `%LOCALAPPDATA%\Claude-Data\claude_<id>`.
+- **No result** means the direct download: `%LOCALAPPDATA%\AnthropicClaude\claude.exe`,
+  data in `%APPDATA%\Claude`.
+
+The scripts detect both.
+
+## 2. Make the windows
+
+Put the separate window's data folder outside AppData, e.g. `%USERPROFILE%\Claude-Personal`.
+
+**Run the scripts from a normal PowerShell window, or the Terminal panel's
+`run_in_terminal`, not from Claude's own Bash/PowerShell tool.** A Store-installed
+Claude redirects AppData writes from its child processes into a private copy, so
+Start menu shortcuts written that way may be invisible to Windows.
+
+```powershell
+.\scripts\New-ClaudeWindow.ps1 -Name "Claude P" -DataDir "$env:USERPROFILE\Claude-Personal"
+.\scripts\New-ClaudeWindow.ps1 -Name "Claude W" -Main
+```
+
+Each prints its shortcuts and files. Read `%USERPROFILE%\ClaudeProfiles\<slug>\icon-preview.png`
+to check the icon. **Swapped** means the tile color and the starburst color trade places
+(white tile, orange burst). It is not a color invert: the user rejected an invert.
+
+## 3. Sign in to the separate window
+
+Open its shortcut. **Use "Continue with email" and type the code from the email.**
+Google sign-in finishes through a `claude://` link, and Windows always hands that link
+to the main window, never the separate one, whichever is open. Quitting the main window
+doesn't help either. Fallbacks that also fail: right-click "Open Claude" → Copy link
+address (it's a button, the clipboard stays empty), then pass the link to the exe.
+
+## 4. Move the Code sessions over
+
+The main window may hold sessions for several accounts (one folder per account under
+`claude-code-sessions`). The separate window starts empty. In the separate window, the
+other window's sessions show up only through Remote Control, labelled disconnected.
+
+```powershell
+.\scripts\Copy-ClaudeSessions.ps1 -To "$env:USERPROFILE\Claude-Personal"          # look
+.\scripts\Copy-ClaudeSessions.ps1 -To "$env:USERPROFILE\Claude-Personal" -Copy    # copy
+```
+
+Then restart the separate window. Tell the user:
+- It's a copy, and transcripts are shared, so a session works in either window. **Don't
+  run the same session in both at once.**
+- New sessions stay in the window they started in.
+- Sessions running during the copy lose whatever was said after it when opened in the
+  other window.
+- If the main window should now be the other account, sign out there and sign in with
+  that account. Its sessions are already in its folder.
+
+## 5. Taskbar
+
+Windows can't pin to the taskbar from a script, and computer use can't right-click the
+shell. The user pins each shortcut: Start → type the name → right-click → **Pin to taskbar**.
+
+What shows on the taskbar:
+- **Pinned separate window:** its running window groups under the pin and shows the pin's
+  icon. The launcher gives the window and its shortcuts the same AppUserModelID.
+- **Unpinned separate window:** gets its own taskbar button, but Windows draws the
+  Store app's icon on it. Pinning fixes that.
+- **Already pinned before an icon change:** unpin and pin again. Pins keep the old picture.
+- **Desktop icon still old:** press F5. The script writes a new `.ico` name every run to
+  get past Windows' icon cache.
+
+## 6. New computer
+
+Back up the separate window's `claude-code-sessions` folder along with the main window's.
+On the new computer: install Claude, restore the folders, then rerun step 2 (the launcher
+is compiled on the machine, so don't copy the exe) and sign in again (step 3).
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Sign-in opens the main window | `claude://` callback goes to the registered app | Email sign-in (step 3) |
+| "Unable to move the cache: Access is denied" in the terminal | A second launch with a data folder that's already open; it hands off and exits | Harmless |
+| Sessions missing in the separate window | Session list is per data folder | Step 4, then restart that window |
+| Separate window's taskbar button is the normal Claude icon | Window not pinned | Pin the shortcut (step 5) |
+| Shortcut in Start menu doesn't appear | Written from inside Claude's sandboxed shell | Rerun step 2 from a normal PowerShell |
+
+## Limits
+
+- Electron allows one process per data folder. Two windows on one folder aren't possible.
+- Window title bars are drawn by Claude, so there's no title-bar icon to change.
+- The launcher re-applies the icon for about 8 minutes after each launch, then exits.
+  If Claude resets the icon after that, relaunch the shortcut.
