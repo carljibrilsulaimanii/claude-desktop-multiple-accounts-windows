@@ -35,8 +35,16 @@ with the repo's newest commit and update the local copy first if the repo is new
 
 ## 1. Ask, then check the install
 
-Ask which account each window is for and what to call them (for example `Claude W` for
-work, `Claude P` for personal). Then:
+Ask first: **"Are you setting this up on this same computer, or on a new computer?"**
+- **Same computer:** check what already exists before making anything:
+  `%USERPROFILE%\ClaudeProfiles\*\profile.ini` lists the windows already made. Rerun
+  step 2 only for a missing or broken window; reuse its existing data folder so its
+  sign-in and sessions stay.
+- **New computer:** if the old one had separate windows and was backed up, restore
+  their data folders first, then follow step 7.
+
+Then ask which account each window is for and what to call them (for example `Claude W`
+for work, `Claude P` for personal). Then:
 
 ```powershell
 Get-AppxPackage -Name Claude | Select-Object Name, Version, InstallLocation
