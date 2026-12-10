@@ -1,6 +1,6 @@
 ---
 name: claude-desktop-accounts
-description: Run two or more Claude Desktop windows on Windows, each signed in to a different Claude account (for example work and personal), with its own Code tab session list, its own name, icon and taskbar group. Use whenever the user wants a second Claude Desktop account or window, "Claude for work and Claude for personal", separate shortcuts or icons for them, their Code sessions missing from the second window, sign-in that opens the wrong window, or wants this set up again on a new computer. Windows only; covers the Microsoft Store and direct-download installs.
+description: Run two or more Claude Desktop windows on Windows, each signed in to a different Claude account (for example work and personal), with its own Code tab session list, its own name, icon and taskbar group. Use whenever the user wants a second Claude Desktop account or window, "Claude for work and Claude for personal", separate shortcuts or icons for them, their Code sessions missing from the second window, sign-in that opens the wrong window, which Chrome profile each window's Claude in Chrome should use, or wants this set up again on a new computer. Windows only; covers the Microsoft Store and direct-download installs.
 ---
 
 <!--
@@ -112,7 +112,32 @@ What shows on the taskbar:
 - **Desktop icon still old:** press F5. The script writes a new `.ico` name every run to
   get past Windows' icon cache.
 
-## 6. New computer
+## 6. Pair each window with one Chrome profile
+
+Claude in Chrome connects a window to a Chrome profile that has the extension installed and
+open. Pair them the same way as the accounts (work window ↔ work Chrome profile, personal
+window ↔ personal Chrome profile) and **never cross them**: don't select, switch to, or ask
+the user to connect the other account's profile, even when it's the only one available.
+If the right profile isn't connected, say so and wait. Save the pairing as a standing rule
+the first time.
+
+To tell which profile is which:
+1. List the Chrome profiles and whether each has the extension
+   (`fcoeoabgfenejglbffodgkkbkcdhcgfn`):
+   ```powershell
+   $b = "$env:LOCALAPPDATA\Google\Chrome\User Data"
+   (Get-Content "$b\Local State" -Raw | ConvertFrom-Json).profile.info_cache.PSObject.Properties |
+     ForEach-Object { "{0,-10} {1,-25} {2,-35} ext={3}" -f $_.Name, $_.Value.name, $_.Value.user_name,
+       (Test-Path "$b\$($_.Name)\Extensions\fcoeoabgfenejglbffodgkkbkcdhcgfn") }
+   ```
+2. `list_connected_browsers` shows connected browsers only by a generic name
+   ("Browser 1"). To see which profile one is, open `myaccount.google.com` in it,
+   read the email at the top, and close the tab.
+3. "Open the tab group" means `tabs_context_mcp` with `createIfEmpty: true`. It opens a
+   new window in the connected profile with Claude's tab group; a screenshot confirms
+   which profile it landed in (the avatar at the top right).
+
+## 7. New computer
 
 Back up the separate window's `claude-code-sessions` folder along with the main window's.
 On the new computer: install Claude, restore the folders, then rerun step 2 (the launcher
@@ -127,6 +152,7 @@ is compiled on the machine, so don't copy the exe) and sign in again (step 3).
 | Sessions missing in the separate window | Session list is per data folder | Step 4, then restart that window |
 | Separate window's taskbar button is the normal Claude icon | Window not pinned | Pin the shortcut (step 5) |
 | Shortcut in Start menu doesn't appear | Written from inside Claude's sandboxed shell | Rerun step 2 from a normal PowerShell |
+| Claude in Chrome acts in the other account's Chrome | The wrong profile is connected | Identify it (step 6); connect only the matching profile |
 
 ## Limits
 

@@ -76,6 +76,7 @@ the sidebar list of sessions is per window, and that list is what the copy scrip
 - [Step 5: Copy your Code sessions across](#step-5-copy-your-code-sessions-across)
 - [Step 6: Switch the main window's account (if needed)](#step-6-switch-the-main-windows-account-if-needed)
 - [Step 7: Pin both to the taskbar](#step-7-pin-both-to-the-taskbar)
+- [Keep each window to its own Chrome profile](#keep-each-window-to-its-own-chrome-profile)
 - [Moving to a new computer](#moving-to-a-new-computer)
 - [Troubleshooting](#troubleshooting)
 
@@ -282,6 +283,28 @@ What you'll see:
 > unpin and pin again.
 
 ✅ **Check:** with both windows open, the taskbar has an orange and a white Claude button.
+
+## Keep each window to its own Chrome profile
+
+If you use Claude in Chrome, pair each Claude window with the Chrome profile for the same
+account: the work window acts only in your work Chrome profile, the personal window only
+in your personal one. Never connect the other account's profile, even if it's the only one
+available. Tell Claude this once and it saves it as a rule.
+
+To see which Chrome profiles have the Claude extension:
+
+```powershell
+$b = "$env:LOCALAPPDATA\Google\Chrome\User Data"
+(Get-Content "$b\Local State" -Raw | ConvertFrom-Json).profile.info_cache.PSObject.Properties |
+  ForEach-Object { "{0,-10} {1,-25} {2,-35} ext={3}" -f $_.Name, $_.Value.name, $_.Value.user_name,
+    (Test-Path "$b\$($_.Name)\Extensions\fcoeoabgfenejglbffodgkkbkcdhcgfn") }
+```
+
+Claude lists connected browsers only as "Browser 1" and so on. To find out which profile
+that is, ask Claude to open `myaccount.google.com` in it and read the email at the top.
+
+✅ **Check:** ask Claude to open its tab group. The new window shows the right profile's
+avatar at the top right.
 
 ## Moving to a new computer
 
