@@ -29,13 +29,24 @@ Scripts (PowerShell 5.1, no installs needed):
 
 ## Check for updates first
 
-Before the first use of this skill each day, check its GitHub copy, [`carljibrilsulaimanii/claude-desktop-multiple-accounts-windows`, folder `claude-desktop-accounts`](https://github.com/carljibrilsulaimanii/claude-desktop-multiple-accounts-windows/tree/main/claude-desktop-accounts):
-1. Compare the installed skill folder with that folder on GitHub (latest commit on `main`).
-2. **GitHub is newer:** back up the installed folder, then update it from GitHub. Personal
-   files (config, private notes, logs) stay. If you keep a customised copy of this skill,
-   merge the new changes into it instead of overwriting it.
-3. **The installed copy is newer** (changes not pushed yet): say so and offer to push them.
-4. **GitHub can't be reached:** say the skill may not be current, then carry on.
+Before the first use of this skill each day, run its update check from this skill's folder
+(`py` or `python3` if `python` isn't found):
+
+```
+python scripts/check_updates.py
+```
+
+It compares this folder with its GitHub copy, [`carljibrilsulaimanii/claude-desktop-multiple-accounts-windows`, folder `claude-desktop-accounts`](https://github.com/carljibrilsulaimanii/claude-desktop-multiple-accounts-windows/tree/main/claude-desktop-accounts), at most once a day
+(later runs repeat that day's result), and prints one line. Act on its first words:
+
+| It says | Do |
+|---|---|
+| `UP TO DATE`, `CHECKED TODAY` | Carry on. |
+| `UPDATE AVAILABLE` | Tell the person what changed. With their yes, run `python scripts/check_updates.py --update`: it backs the folder up to `~/.claude/skill-backups`, copies in GitHub's changed and new files, and keeps personal files. If they keep a customised copy of this skill, merge the changes by hand instead. |
+| `LOCAL CHANGES`, `DIFFERENT` | This copy has changes GitHub doesn't. Say so; if the person maintains the repo, offer to push them. |
+| `CANNOT CHECK` | Say the skill may not be current, then carry on. |
+
+No Python: compare the folder with the GitHub link above by hand.
 
 ## 1. Ask, then check the install
 
