@@ -101,17 +101,23 @@ $bmp = if ($Icon -eq 'Swapped') { Get-Swapped $src } else { $src }
 Save-Ico $bmp $icoPath
 $bmp.Save((Join-Path $home_ 'icon-preview.png'), [System.Drawing.Imaging.ImageFormat]::Png)
 
-# ---- launcher (separate window only) ---------------------------------------------------
+# ---- profile.ini: read by the launcher, and by backups to rebuild this window ----------
 if (-not $Main) {
   New-Item -ItemType Directory -Force $DataDir | Out-Null
   $DataDir = (Resolve-Path $DataDir).Path
-  @(
-    "name=$Name"
-    "dataDir=$DataDir"
-    "appId=Claude.Profile.$slug"
-    "icon=$icoPath"
-    "claudeExe=$claudeExe"
-  ) | Set-Content (Join-Path $home_ 'profile.ini') -Encoding UTF8
+}
+@(
+  "name=$Name"
+  "main=$([bool]$Main)"
+  "iconStyle=$Icon"
+  "dataDir=$DataDir"
+  "appId=Claude.Profile.$slug"
+  "icon=$icoPath"
+  "claudeExe=$claudeExe"
+) | Set-Content (Join-Path $home_ 'profile.ini') -Encoding UTF8
+
+# ---- launcher (separate window only) ---------------------------------------------------
+if (-not $Main) {
 
   $exe = Join-Path $home_ "$slug.exe"
   Get-Process -Name $slug -ErrorAction SilentlyContinue | Stop-Process -Force
