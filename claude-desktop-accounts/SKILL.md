@@ -27,11 +27,15 @@ Scripts (PowerShell 5.1, no installs needed):
 | [`scripts/New-ClaudeWindow.ps1`](scripts/New-ClaudeWindow.ps1) | Makes a named Desktop + Start menu shortcut. With `-DataDir`: a separate window with a color-swapped icon and its own taskbar group (compiles [`scripts/launcher.cs`](scripts/launcher.cs)). With `-Main`: a named shortcut for the main window, original icon. |
 | [`scripts/Copy-ClaudeSessions.ps1`](scripts/Copy-ClaudeSessions.ps1) | Lists which accounts' Code sessions each window holds, and with `-Copy` copies the separate window's account's sessions over from the main window. |
 
-## 0. Check for updates first
+## Check for updates first
 
-Once a day, before the first use: if this skill came from GitHub
-(`carljibrilsulaimanii/claude-desktop-multiple-accounts-windows`), compare the local copy
-with the repo's newest commit and update the local copy first if the repo is newer.
+Before the first use of this skill each day, check its GitHub copy, [`carljibrilsulaimanii/claude-desktop-multiple-accounts-windows`, folder `claude-desktop-accounts`](https://github.com/carljibrilsulaimanii/claude-desktop-multiple-accounts-windows/tree/main/claude-desktop-accounts):
+1. Compare the installed skill folder with that folder on GitHub (latest commit on `main`).
+2. **GitHub is newer:** back up the installed folder, then update it from GitHub. Personal
+   files (config, private notes, logs) stay. If you keep a customised copy of this skill,
+   merge the new changes into it instead of overwriting it.
+3. **The installed copy is newer** (changes not pushed yet): say so and offer to push them.
+4. **GitHub can't be reached:** say the skill may not be current, then carry on.
 
 ## 1. Ask, then check the install
 
