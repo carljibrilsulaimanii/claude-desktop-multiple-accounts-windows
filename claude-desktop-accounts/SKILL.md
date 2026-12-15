@@ -1,6 +1,6 @@
 ---
 name: claude-desktop-accounts
-description: Run two or more Claude Desktop windows on Windows, each signed in to a different Claude account (for example work and personal), with its own Code tab session list, its own name, icon and taskbar group. Use whenever the user wants a second Claude Desktop account or window, "Claude for work and Claude for personal", separate shortcuts or icons for them, their Code sessions missing from the second window, sign-in that opens the wrong window, which Chrome profile each window's Claude in Chrome should use, or wants this set up again on a new computer. Windows only; covers the Microsoft Store and direct-download installs.
+description: Run two or more Claude Desktop windows on Windows, each signed in to a different Claude account (for example work and personal), with its own Code tab session list, its own name, icon and taskbar group. Use whenever the user wants a second Claude Desktop account or window, "Claude for work and Claude for personal", separate shortcuts or icons for them, their Code sessions missing from the second window, sign-in or a connector's OAuth link that opens the wrong window, MCP servers or desktop extensions missing from one window or copying them across, which Chrome profile each window's Claude in Chrome should use, or wants this set up again on a new computer. Windows only; covers the Microsoft Store and direct-download installs.
 ---
 
 <!--
@@ -26,6 +26,7 @@ Scripts (PowerShell 5.1, no installs needed):
 |---|---|
 | [`scripts/New-ClaudeWindow.ps1`](scripts/New-ClaudeWindow.ps1) | Makes a named Desktop + Start menu shortcut. With `-DataDir`: a separate window with a color-swapped icon and its own taskbar group (compiles [`scripts/launcher.cs`](scripts/launcher.cs)). With `-Main`: a named shortcut for the main window, original icon. |
 | [`scripts/Copy-ClaudeSessions.ps1`](scripts/Copy-ClaudeSessions.ps1) | Lists which accounts' Code sessions each window holds, and with `-Copy` copies the separate window's account's sessions over from the main window. |
+| [`scripts/sync_mcp.py`](scripts/sync_mcp.py) | Lists and copies local MCP servers (desktop extensions and hand-added servers) between windows. Python 3, standard library only. |
 
 ## Check for updates first
 
@@ -101,6 +102,24 @@ to the main window, never the separate one, whichever is open. Quitting the main
 doesn't help either. Fallbacks that also fail: right-click "Open Claude" → Copy link
 address (it's a button, the clipboard stays empty), then pass the link to the exe.
 
+If the browser shows **"Use verification code to continue"** with a 6-digit code, click
+**Copy code** and paste it into the separate window. Never click **Sign in here instead**.
+
+### Every `claude://` link opens the main window
+
+This can't be changed: the Store app's own link registration wins over anything set in the
+registry (tested: a user-level `claude` handler never runs). Tell the user what each case
+needs instead:
+
+| Link | What to do |
+|---|---|
+| Sign-in | Verification code or email code, as above |
+| A connector's sign-in ("Connected. Taking you back to the desktop app") | Nothing. The connection is saved on the claude.ai account and the separate window picks it up by itself; the link only brings a window to the front. Close the tab and switch to the separate window. If the connector doesn't show up, quit and reopen that window. |
+| Anything else that opens a page in the app | Switch to the separate window and open the same place there |
+
+One check before a connector's sign-in: the browser's claude.ai session must be signed in
+to the same account as the separate window, or the connector lands on the other account.
+
 ## 4. Move the Code sessions over
 
 The main window may hold sessions for several accounts (one folder per account under
@@ -120,6 +139,35 @@ Then restart the separate window. Tell the user:
   other window.
 - If the main window should now be the other account, sign out there and sign in with
   that account. Its sessions are already in its folder.
+
+### Local MCP servers
+
+Each window has its own **desktop extensions** (`Claude Extensions\<id>`, its file in
+`Claude Extensions Settings`, and a row in `extensions-installations.json`) and its own
+**hand-added servers** (`mcpServers` in `claude_desktop_config.json`). A new window starts
+with none of them. Claude Code's servers in `~/.claude.json` are shared by every window.
+
+```powershell
+python scripts\sync_mcp.py --to "$env:USERPROFILE\Claude-Personal"                         # list
+python scripts\sync_mcp.py --to "$env:USERPROFILE\Claude-Personal" --copy --only linkedin  # copy one
+```
+
+`--from` copies the other way; `--all` takes everything; `--replace` refreshes a server the
+target already has. Ask which servers belong in which window first: a work server may carry
+the work account's keys (the list names its environment variables, never their values).
+
+What it handles:
+- **Close the target window first** (system tray too). It keeps these files in memory and
+  writes them back, so the script refuses while it's open. The window this chat runs in is
+  usually the target: give the person the command to run after quitting it.
+- An extension's `.venv` and `.claude-desktop-uv-runtime` are left out: they point at the
+  source window's own Python. The target window builds its own the first time the extension
+  starts, which can take a few minutes.
+- Settings saved as `__encrypted__:` can only be read by the window that saved them. Those
+  are dropped and the extension is copied switched off: re-enter them in **Settings >
+  Extensions**, then turn it on.
+- A half-copied extension (folder but no settings file or install row) shows as
+  `incomplete` and is repaired by the copy. Changed files are backed up first.
 
 ## 5. Taskbar
 
@@ -164,15 +212,20 @@ To tell which profile is which:
 
 Back up the separate window's `claude-code-sessions` folder along with the main window's.
 On the new computer: install Claude, restore the folders, then rerun step 2 (the launcher
-is compiled on the machine, so don't copy the exe) and sign in again (step 3).
+is compiled on the machine, so don't copy the exe) and sign in again (step 3). Reinstall
+or copy the desktop extensions with `sync_mcp.py` (step 4): an extension's Python
+environment doesn't survive a move.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Sign-in opens the main window | `claude://` callback goes to the registered app | Email sign-in (step 3) |
+| Sign-in opens the main window | `claude://` callback goes to the registered app | Email or verification code (step 3) |
+| A connector's "Connected" page opens the main window | Every `claude://` link does | Nothing is lost: switch to the separate window (step 3) |
 | "Unable to move the cache: Access is denied" in the terminal | A second launch with a data folder that's already open; it hands off and exits | Harmless |
 | Sessions missing in the separate window | Session list is per data folder | Step 4, then restart that window |
+| Desktop extensions (e.g. a LinkedIn server) missing in the separate window | Extensions are installed per data folder | `sync_mcp.py` (step 4, Local MCP servers), with that window closed |
+| A copied extension fails to start | Its `.venv` was copied and points at the other window's Python | Copy it again with `sync_mcp.py --replace`; it leaves the `.venv` out |
 | Separate window's taskbar button is the normal Claude icon | Window not pinned | Pin the shortcut (step 5) |
 | Shortcut in Start menu doesn't appear | Written from inside Claude's sandboxed shell | Rerun step 2 from a normal PowerShell |
 | Claude in Chrome acts in the other account's Chrome | The wrong profile is connected | Identify it (step 6); connect only the matching profile |

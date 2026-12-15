@@ -76,6 +76,8 @@ the sidebar list of sessions is per window, and that list is what the copy scrip
 - [Step 5: Copy your Code sessions across](#step-5-copy-your-code-sessions-across)
 - [Step 6: Switch the main window's account (if needed)](#step-6-switch-the-main-windows-account-if-needed)
 - [Step 7: Pin both to the taskbar](#step-7-pin-both-to-the-taskbar)
+- [Copy local MCP servers to the second window](#copy-local-mcp-servers-to-the-second-window)
+- [Links that open the wrong window](#links-that-open-the-wrong-window)
 - [Keep each window to its own Chrome profile](#keep-each-window-to-its-own-chrome-profile)
 - [Moving to a new computer](#moving-to-a-new-computer)
 - [Troubleshooting](#troubleshooting)
@@ -95,6 +97,7 @@ the sidebar list of sessions is per window, and that list is what the copy scrip
 |---|---|---|---|
 | Claude Desktop | Store or direct download | The app itself | Opens and signs in |
 | Windows PowerShell | 5.1 | Runs the scripts | `$PSVersionTable.PSVersion` |
+| Python | 3.8 or later | Copies MCP servers between windows (`sync_mcp.py`) and checks the skill for updates | `python --version` (or `py --version`) |
 | .NET Framework C# compiler | 4.x, ships with Windows | Builds the small launcher in step 3 | `Test-Path $env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe` returns `True` |
 | Script permission | | PowerShell may block downloaded scripts | If a script won't run: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 
@@ -283,6 +286,58 @@ What you'll see:
 > unpin and pin again.
 
 ✅ **Check:** with both windows open, the taskbar has an orange and a white Claude button.
+
+## Copy local MCP servers to the second window
+
+About 5 minutes. Each window has its own **desktop extensions** and its own **servers added
+in `claude_desktop_config.json`**, so the second window starts without them. (Claude Code's
+servers in `%USERPROFILE%\.claude.json` are shared and need nothing.)
+
+**a. List them** (changes nothing):
+
+```powershell
+python .\claude-desktop-accounts\scripts\sync_mcp.py --to "$env:USERPROFILE\Claude-Personal"
+```
+
+Runs [`claude-desktop-accounts/scripts/sync_mcp.py`](claude-desktop-accounts/scripts/sync_mcp.py).
+Each line shows a server and whether the second window has it: `missing`, `incomplete`,
+`same version` or a different version. Servers that carry keys show the variable names,
+never the values.
+
+**b. Quit the second window** completely, system tray included.
+
+**c. Copy the ones that belong in that window:**
+
+```powershell
+python .\claude-desktop-accounts\scripts\sync_mcp.py --to "$env:USERPROFILE\Claude-Personal" --copy --only linkedin
+```
+
+Use `--all` for everything, `--from` to copy the other way, `--replace` to refresh one the
+window already has. Changed files are backed up first.
+
+> ⚠️ **Don't copy an extension's folder by hand.** Its `.venv` points at the first window's
+> own Python, so the copy breaks if that one changes. The script leaves the `.venv` out and
+> the second window builds its own on first start (a few minutes).
+
+> ⚠️ **Saved secrets don't move.** Settings an extension stored encrypted can only be read by
+> the window that saved them. The script copies that extension switched off; re-enter them
+> in **Settings > Extensions**, then turn it on.
+
+✅ **Check:** open the second window: the server is listed in **Settings > Extensions** (or
+**Settings > Developer** for hand-added servers) and its tools work in a chat.
+
+## Links that open the wrong window
+
+Every `claude://` link (sign-in, "Open desktop app" after connecting a connector) opens the
+**main** window. Windows lets the Store app keep that link; a registry handler doesn't win.
+You lose nothing:
+- **Sign-in:** use **Continue with email**, or on a "Use verification code to continue"
+  page click **Copy code** and paste it into the second window. Don't click "Sign in here
+  instead".
+- **Connectors** (Stripe, Gmail…): the connection is saved on your claude.ai account and the
+  second window picks it up on its own. Close the "Connected" tab and switch windows. Before
+  you start, make sure your browser's claude.ai is signed in to the same account as the
+  second window.
 
 ## Keep each window to its own Chrome profile
 
