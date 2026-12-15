@@ -334,10 +334,16 @@ You lose nothing:
 - **Sign-in:** use **Continue with email**, or on a "Use verification code to continue"
   page click **Copy code** and paste it into the second window. Don't click "Sign in here
   instead".
-- **Connectors** (Stripe, Gmail…): the connection is saved on your claude.ai account and the
-  second window picks it up on its own. Close the "Connected" tab and switch windows. Before
-  you start, make sure your browser's claude.ai is signed in to the same account as the
-  second window.
+- **Connectors** (Stripe, Gmail…) that end on a **"Connected"** page: the connection is saved
+  on your claude.ai account and the second window picks it up on its own. Close the tab and
+  switch windows.
+- **Connectors that end on "One last check" → "Connect and open desktop app"** (Square, for
+  one): that link is what finishes the sign-in, and it reaches the main window instead. Add
+  these on the website: in your browser open `claude.ai/settings/connectors`, add the
+  connector and sign in there. It's saved on your account and appears in the second window
+  (quit and reopen it if it doesn't).
+- Before connecting anything for the second window, make sure your browser's claude.ai is
+  signed in to that window's account.
 
 ## Keep each window to its own Chrome profile
 

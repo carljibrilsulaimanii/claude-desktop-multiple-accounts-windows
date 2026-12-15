@@ -114,7 +114,8 @@ needs instead:
 | Link | What to do |
 |---|---|
 | Sign-in | Verification code or email code, as above |
-| A connector's sign-in ("Connected. Taking you back to the desktop app") | Nothing. The connection is saved on the claude.ai account and the separate window picks it up by itself; the link only brings a window to the front. Close the tab and switch to the separate window. If the connector doesn't show up, quit and reopen that window. |
+| A connector's sign-in that ends on **"Connected. Taking you back to the desktop app"** | Nothing. The connection is saved on the claude.ai account and the separate window picks it up by itself; the link only brings a window to the front. Close the tab and switch to the separate window. If the connector doesn't show up, quit and reopen that window. |
+| A connector's sign-in that ends on **"One last check" → "Connect and open desktop app"** (e.g. Square) | This link is how the desktop app *finishes* the sign-in, so the main window gets it and the separate window's connector never connects. Connect it on the website instead: in a browser signed in to the separate window's account, open `claude.ai/settings/connectors`, add the connector and sign in there. It's saved on the account and appears in the separate window (quit and reopen it if not). Claude in Chrome can't open claude.ai Settings pages, so the user does this. |
 | Anything else that opens a page in the app | Switch to the separate window and open the same place there |
 
 One check before a connector's sign-in: the browser's claude.ai session must be signed in
